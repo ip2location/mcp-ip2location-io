@@ -25,5 +25,19 @@
         }
       ]
     }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.ip2location.io/",
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "description": "Your IP2Location.io API key for detailed geolocation information.",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
   ]
 }
