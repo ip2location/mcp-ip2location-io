@@ -1,6 +1,6 @@
 # IP2Location.io MCP Server
 
-[![MCP server on Glama](https://glama.ai/mcp/servers/ip2location/mcp-ip2location-io/badges/score.svg)](https://glama.ai/mcp/servers/ip2location/mcp-ip2location-io) [![MCP status](https://mcpi.app/servers/ip2location-io/badge.svg)](https://mcpi.app/servers/ip2location-io)
+[![CI](https://github.com/ip2location/mcp-ip2location-io/actions/workflows/ci.yml/badge.svg)](https://github.com/ip2location/mcp-ip2location-io/actions/workflows/ci.yml) [![MCP server on Glama](https://glama.ai/mcp/servers/ip2location/mcp-ip2location-io/badges/score.svg)](https://glama.ai/mcp/servers/ip2location/mcp-ip2location-io) [![MCP status](https://mcpi.app/servers/ip2location-io/badge.svg)](https://mcpi.app/servers/ip2location-io)
 
 An [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server for looking up IPv4 and IPv6 geolocation and network intelligence using the [IP2Location.io API](https://www.ip2location.io/). Connect it to an MCP-compatible AI client to investigate IP addresses in natural language.
 
