@@ -1,9 +1,13 @@
 from typing import Any, Dict
 import httpx
+import logging
 import os
 import re
 import json
+
+logger = logging.getLogger(__name__)
  
+
 # --- MCP SDK compatibility (v1 and v2) -------------------------------------
 # v2 renamed FastMCP -> MCPServer and moved it to mcp.server.mcpserver.
 # The old mcp.server.fastmcp module no longer exists in v2, so try v2 first
@@ -24,6 +28,42 @@ USER_AGENT = "ip2locationio-app/1.0"
 def get_api_key() -> str | None:
     """Retrieve the API key from MCP server config."""
     return os.getenv("IP2LOCATION_API_KEY")
+
+# Matches a `key=...` query parameter up to the next separator.
+_KEY_QUERY_RE = re.compile(r"(?i)(key=)[^&\s\"']+")
+
+
+class _RedactApiKeyFilter(logging.Filter):
+    """Mask API keys in log records, including `key=` URL query params."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            message = record.getMessage()
+        except Exception:  # pragma: no cover - defensive for odd args
+            return True
+
+        redacted = _KEY_QUERY_RE.sub(r"\1***", message)
+        api_key = get_api_key()
+        if api_key:
+            redacted = redacted.replace(api_key, "***")
+
+        if redacted != message:
+            record.msg = redacted
+            record.args = ()
+        return True
+
+
+def _configure_logging() -> None:
+    """Keep request URLs (and any key in them) out of info-level logs."""
+    redactor = _RedactApiKeyFilter()
+    for name in ("httpx", "httpcore"):
+        http_logger = logging.getLogger(name)
+        http_logger.setLevel(logging.WARNING)
+        http_logger.addFilter(redactor)
+    logger.addFilter(redactor)
+
+
+_configure_logging()
 
 async def make_request(url: str, params: dict[str, str]) -> dict[str, Any] | None:
     """Make a request to the IP2Location.io API with proper error handling."""

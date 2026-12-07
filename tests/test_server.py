@@ -6,6 +6,7 @@ All HTTP is mocked with respx. No live API calls and no real API key are used.
 from __future__ import annotations
 
 import json
+import logging
 
 import httpx
 import pytest
@@ -230,3 +231,43 @@ async def test_multi_ip_lookup_without_api_key_skips_bulk_api() -> None:
 async def test_empty_input_returns_validation_message() -> None:
     assert await get_geolocation("") == "No valid IP addresses provided."
     assert await get_geolocation("  , \n") == "No valid IP addresses provided."
+
+
+def test_httpx_info_logging_is_disabled() -> None:
+    """Request URLs are not logged by httpx at INFO by default."""
+    assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_lookup_with_api_key_does_not_leak_key_into_logs(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Single and bulk lookups keep the key out of captured INFO logs."""
+    monkeypatch.setenv("IP2LOCATION_API_KEY", TEST_API_KEY)
+    caplog.set_level(logging.INFO)
+    respx.get(IPLIO_API_BASE).mock(return_value=httpx.Response(200, json=SAMPLE_SINGLE))
+    respx.post(IPLIO_BULK_API_BASE).mock(return_value=httpx.Response(200, json=SAMPLE_BULK))
+
+    await get_geolocation("8.8.8.8")
+    await get_geolocation("1.1.1.1, 8.8.8.8")
+
+    assert TEST_API_KEY not in caplog.text
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_api_key_is_masked_in_httpx_logs(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Even with httpx INFO logging on, the filter masks the key."""
+    monkeypatch.setenv("IP2LOCATION_API_KEY", TEST_API_KEY)
+    caplog.set_level(logging.INFO, logger="httpx")
+    respx.get(IPLIO_API_BASE).mock(return_value=httpx.Response(200, json=SAMPLE_SINGLE))
+    respx.post(IPLIO_BULK_API_BASE).mock(return_value=httpx.Response(200, json=SAMPLE_BULK))
+
+    await get_geolocation("8.8.8.8")
+    await get_geolocation("1.1.1.1, 8.8.8.8")
+
+    assert TEST_API_KEY not in caplog.text
+    assert "key=***" in caplog.text
