@@ -1,6 +1,4 @@
 {
   "$schema": "https://glama.ai/mcp/schemas/server.json",
-  "maintainers": [
-    "ip2location"
-  ]
+  "maintainers": ["kim-ip2location", "devstarship"]
 }
