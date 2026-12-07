@@ -185,33 +185,45 @@ async def test_bulk_http_error_and_failed_fallback_returns_per_ip_errors(
 
 
 @pytest.mark.asyncio
-async def test_single_ip_without_api_key_returns_error() -> None:
-    """Document current behaviour when IP2LOCATION_API_KEY is unset.
+@respx.mock
+async def test_single_ip_without_api_key_calls_api_without_key() -> None:
+    """A single-IP lookup works keylessly and omits the key query param."""
+    route = respx.get(IPLIO_API_BASE).mock(return_value=httpx.Response(200, json=SAMPLE_SINGLE))
 
-    This looks unintentional: a single-IP lookup is rejected with a message
-    about the bulk API, even though the public IP2Location.io API supports
-    keyless single lookups. server.py was not changed; this test matches
-    the code as it stands.
-    """
     result = await get_geolocation("8.8.8.8")
-    assert result == "An API key is needed to use the bulk API."
+
+    assert route.called
+    request = route.calls.last.request
+    assert request.url.params["ip"] == "8.8.8.8"
+    assert "key" not in request.url.params
+    assert result == SAMPLE_SINGLE
 
 
 @pytest.mark.asyncio
 @respx.mock
-async def test_bulk_lookup_without_api_key_omits_key_query_param() -> None:
-    route = respx.post(IPLIO_BULK_API_BASE).mock(
+async def test_multi_ip_lookup_without_api_key_skips_bulk_api() -> None:
+    """Without a key the Bulk API is never called; IPs are queried one by one."""
+    bulk_route = respx.post(IPLIO_BULK_API_BASE).mock(
         return_value=httpx.Response(200, json=SAMPLE_BULK)
     )
 
+    def single_response(request: httpx.Request) -> httpx.Response:
+        ip = request.url.params["ip"]
+        payload = dict(SAMPLE_SINGLE)
+        payload["ip"] = ip
+        return httpx.Response(200, json=payload)
+
+    single_route = respx.get(IPLIO_API_BASE).mock(side_effect=single_response)
+
     result = await get_geolocation("1.1.1.1, 8.8.8.8")
 
-    assert route.called
-    request = route.calls.last.request
-    assert request.url.params["format"] == "json"
-    assert "key" not in request.url.params
-    assert json.loads(request.content.decode()) == ["1.1.1.1", "8.8.8.8"]
-    assert result == SAMPLE_BULK
+    assert not bulk_route.called
+    assert single_route.call_count == 2
+    for call in single_route.calls:
+        assert "key" not in call.request.url.params
+    assert isinstance(result, dict)
+    assert result["1.1.1.1"]["ip"] == "1.1.1.1"
+    assert result["8.8.8.8"]["ip"] == "8.8.8.8"
 
 
 @pytest.mark.asyncio

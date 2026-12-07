@@ -104,13 +104,12 @@ async def get_geolocation(ip: str) -> Dict[str, Any] | str:
     api_key = get_api_key()
     
     # Standard Flow for a Single IP Request
+    # Single lookups work without a key, so only send one when it is set.
     if len(ip_list) == 1:
         single_ip = ip_list[0]
         params = {"ip": single_ip}
         if api_key:
             params["key"] = api_key
-        else:
-            return(f"An API key is needed to use the bulk API.")
 
         geolocation_result = await make_request(IPLIO_API_BASE, params)
 
@@ -120,33 +119,28 @@ async def get_geolocation(ip: str) -> Dict[str, Any] | str:
         return geolocation_result
 
     # Enhanced Flow for Multiple IP Addresses
-    # 1. Try the bulk endpoint first
-    bulk_result = await make_bulk_request(IPLIO_BULK_API_BASE, ip_list, api_key)
-    
-    if bulk_result:
-        return bulk_result
-    
-    # 2. Fallback: If bulk fails, query one by one
+    # 1. Try the bulk endpoint first, but only when an API key is available
+    #    (the Bulk API requires one).
+    if api_key:
+        bulk_result = await make_bulk_request(IPLIO_BULK_API_BASE, ip_list, api_key)
+
+        if bulk_result:
+            return bulk_result
+
+    # 2. Fallback / keyless flow: query one by one
     fallback_results = {}
     for single_ip in ip_list:
         params = {"ip": single_ip}
         if api_key:
             params["key"] = api_key
-            
+
         res = await make_request(IPLIO_API_BASE, params)
         if res:
             fallback_results[single_ip] = res
         else:
             fallback_results[single_ip] = {"error": f"Unable to fetch geolocation for IP {single_ip}."}
-            
+
     return fallback_results
-
-    geolocation_result = await make_request(IPLIO_API_BASE, params)
-
-    if not geolocation_result:
-        return f"Unable to fetch geolocation for IP {ip}."
-
-    return geolocation_result
 
 def main():
     mcp.run(transport='stdio')
