@@ -1,0 +1,13 @@
+.git
+.gitignore
+.venv
+.python-version
+__pycache__
+*.pyc
+*.egg-info
+example.png
+icon.png
+package.json
+manifest.json
+server.json
+glama.json
