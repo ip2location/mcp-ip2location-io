@@ -6,19 +6,19 @@
     "url": "https://github.com/ip2location/mcp-ip2location-io",
     "source": "github"
   },
-  "version": "1.1.4",
+  "version": "1.1.5",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "mcp-ip2location-io",
-      "version": "1.1.4",
+      "version": "1.1.5",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "description": "Your IP2Location.io API key for detailed geolocation information.",
-          "isRequired": true,
+          "isRequired": false,
           "format": "string",
           "isSecret": true,
           "name": "IP2LOCATION_API_KEY"
@@ -34,7 +34,7 @@
         {
           "name": "X-API-Key",
           "description": "Your IP2Location.io API key for detailed geolocation information.",
-          "isRequired": true,
+          "isRequired": false,
           "isSecret": true
         }
       ]
