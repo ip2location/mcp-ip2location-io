@@ -18,7 +18,7 @@
       "environmentVariables": [
         {
           "description": "Your IP2Location.io API key for detailed geolocation information.",
-          "isRequired": false,
+          "isRequired": true,
           "format": "string",
           "isSecret": true,
           "name": "IP2LOCATION_API_KEY"
@@ -34,7 +34,7 @@
         {
           "name": "X-API-Key",
           "description": "Your IP2Location.io API key for detailed geolocation information.",
-          "isRequired": false,
+          "isRequired": true,
           "isSecret": true
         }
       ]
