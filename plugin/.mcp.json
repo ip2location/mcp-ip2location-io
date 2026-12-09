@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "ip2location": {
+      "type": "http",
+      "url": "https://mcp.ip2location.io/",
+      "headers": {
+        "X-API-Key": "${IP2LOCATION_API_KEY}"
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "ip2location",
+  "description": "IP geolocation and proxy detection with the IP2Location.io API, plus a Cursor rule for official libraries and BIN databases.",
+  "version": "1.0.0",
+  "author": {
+    "name": "IP2Location",
+    "email": "support@ip2location.io"
+  },
+  "homepage": "https://www.ip2location.io/mcp-server",
+  "repository": "https://github.com/ip2location/mcp-ip2location-io",
+  "license": "MIT",
+  "keywords": [
+    "ip",
+    "geolocation",
+    "proxy",
+    "mcp",
+    "ip2location"
+  ],
+  "variables": {
+    "type": "object",
+    "properties": {
+      "IP2LOCATION_API_KEY": {
+        "type": "string",
+        "description": "Required. Your IP2Location.io API key, sent in the X-API-Key header. A free key gives 50,000 queries a month."
+      }
+    },
+    "required": [
+      "IP2LOCATION_API_KEY"
+    ]
+  }
+}
