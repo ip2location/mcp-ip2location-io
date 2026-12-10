@@ -33,9 +33,16 @@
       "headers": [
         {
           "name": "X-API-Key",
-          "description": "Your IP2Location.io API key for detailed geolocation information.",
-          "isRequired": true,
+          "description": "Your IP2Location.io API key. Send the key in this header or in Authorization, not both.",
+          "isRequired": false,
           "isSecret": true
+        },
+        {
+          "name": "Authorization",
+          "description": "Alternative to X-API-Key: send the key as a bearer token. Accepted as 'Bearer YOUR_API_KEY' (the 'Bearer ' prefix is optional).",
+          "isRequired": false,
+          "isSecret": true,
+          "placeholder": "Bearer YOUR_API_KEY"
         }
       ]
     }

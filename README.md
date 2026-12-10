@@ -96,7 +96,44 @@ Install [`uv`](https://docs.astral.sh/uv/) and use this configuration in a stdio
 
 Replace `YOUR_API_KEY` with your key and reload or restart the MCP client. For Claude Desktop, edit `claude_desktop_config.json` using the [MCP client setup guide](https://modelcontextprotocol.io/quickstart/user).
 
-**Authentication:** The hosted connection uses the `X-API-Key` HTTP header; the local Python server reads the `IP2LOCATION_API_KEY` environment variable. Never commit keys to a repository or print them in logs.
+### Authentication
+
+The hosted server at `https://mcp.ip2location.io/` accepts your IP2Location.io API key in either of these request headers:
+
+- `X-API-Key: YOUR_API_KEY`
+- `Authorization: Bearer YOUR_API_KEY`
+
+Both work the same way, so pick whichever your MCP client handles more easily. The local Python server reads the key from the `IP2LOCATION_API_KEY` environment variable instead.
+
+Never commit keys to a repository or print them in logs.
+
+### Method 4: Claude — custom connector
+
+Claude's custom connector stores an API key and sends it as `Authorization: Bearer <key>` or `x-api-key`, so the hosted server works without a wrapper or bridge.
+
+1. Open the Connectors directory in Claude, select **Add**, then **Add custom connector**.
+2. Enter the server URL `https://mcp.ip2location.io/`, name it `IP2Location.io`, and click **Continue**.
+3. Choose **API key**, enter your IP2Location.io API key, and under **Send as** choose **Authorization: Bearer**. If your dialog has no API key option, choose **No sign-in**, open **Request headers**, and add either:
+   - `authorization` with the value `Bearer YOUR_API_KEY` (include `Bearer` and the space), or
+   - `x-api-key` with the value `YOUR_API_KEY`.
+4. Click **Add**, then enable the connector in a chat and ask Claude to look up an IP address.
+
+On Team and Enterprise plans, an Owner adds the connector in Organization settings > Connectors, and everyone in the organization shares that key.
+
+If you call the Claude API directly, put the key in `authorization_token`. Claude's MCP connector sends that value as `Authorization: Bearer <token>`:
+
+```json
+"mcp_servers": [
+  {
+    "type": "url",
+    "url": "https://mcp.ip2location.io/",
+    "name": "ip2location",
+    "authorization_token": "YOUR_API_KEY"
+  }
+]
+```
+
+Get a free API key at [ip2location.io/sign-up](https://www.ip2location.io/sign-up).
 
 ## Usage Examples
 Once connected, ask your MCP client:
@@ -189,7 +226,7 @@ The IP2Location.io MCP server supports MCP-compatible agent frameworks, includin
 
 You can connect using either method:
 
-- **Cloud-hosted:** Connect to `https://mcp.ip2location.io/` over HTTP and authenticate using the `X-API-Key` request header.
+- **Cloud-hosted:** Connect to `https://mcp.ip2location.io/` over HTTP and authenticate with either the `X-API-Key` header or `Authorization: Bearer <key>`. The examples below use `X-API-Key`; swap it for `Authorization: Bearer <key>` if that suits your transport better.
 - **Local-hosted:** Run `uvx mcp-ip2location-io` with the `IP2LOCATION_API_KEY` environment variable configured.
 
 The following examples demonstrate cloud-hosted integration with Python agent frameworks. Set the `IP2LOCATION_API_KEY` environment variable before running them. Depending on the framework, an additional LLM provider API key may be required.
@@ -296,7 +333,7 @@ print(crew.kickoff())
 | --- | --- |
 | Server not listed | Validate your MCP client configuration and restart or reconnect the client. |
 | `npx` or `uvx` not found | Install the required runtime and check your `PATH`. |
-| Authentication error | Check the API key and use `X-API-Key` for hosted HTTP or `IP2LOCATION_API_KEY` locally. |
+| Authentication error | Check the API key and send it as `X-API-Key` or `Authorization: Bearer <key>` for hosted HTTP, or set `IP2LOCATION_API_KEY` locally. For `Authorization`, keep the `Bearer ` prefix in the header value. |
 | Bulk lookup unavailable | Check paid-plan access; the server may fall back to individual lookups. |
 | Missing response fields | Fields vary by API plan and IP address. |
 | Lookup failed | Check network access, available API quota and whether the IP address is valid. |
