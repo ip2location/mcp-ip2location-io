@@ -135,6 +135,125 @@ If you call the Claude API directly, put the key in `authorization_token`. Claud
 
 Get a free API key at [ip2location.io/sign-up](https://www.ip2location.io/sign-up).
 
+## Client Setup
+
+The sections below show how to connect the hosted server at `https://mcp.ip2location.io/` from Cursor, Windsurf, Cline, OpenAI Codex and n8n. Each example sends your IP2Location.io API key as `Authorization: Bearer YOUR_API_KEY`. The hosted server requires an API key on every request, so replace `YOUR_API_KEY` with your own key. See [Authentication](#authentication) for the accepted headers.
+
+| Client | Connection | Configuration |
+| --- | --- | --- |
+| Cursor | Direct HTTP | `.cursor/mcp.json` or `~/.cursor/mcp.json` |
+| Windsurf (Devin Desktop) | Direct HTTP | `mcp_config.json` |
+| Cline | Direct HTTP (Streamable HTTP) | `cline_mcp_settings.json` |
+| OpenAI Codex (CLI and IDE extension) | Direct HTTP (Streamable HTTP) | `~/.codex/config.toml` |
+| n8n | MCP Client Tool node (HTTP Streamable) | Node settings and credential in the workflow |
+
+### Cursor
+
+Add the server to `.cursor/mcp.json` in your project, or to `~/.cursor/mcp.json` to use it in every project:
+
+```json
+{
+  "mcpServers": {
+    "ip2location": {
+      "url": "https://mcp.ip2location.io/",
+      "headers": {
+        "Authorization": "Bearer YOUR_API_KEY"
+      }
+    }
+  }
+}
+```
+
+Save the file, then reload or restart Cursor. To keep the key out of the file, you can write `"Bearer ${env:IP2LOCATION_API_KEY}"` and set the `IP2LOCATION_API_KEY` environment variable.
+
+### Windsurf
+
+Windsurf is now part of Devin Desktop. Add the server to `mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "ip2location": {
+      "serverUrl": "https://mcp.ip2location.io/",
+      "headers": {
+        "Authorization": "Bearer YOUR_API_KEY"
+      }
+    }
+  }
+}
+```
+
+The config file location depends on your installation:
+
+- In Devin Desktop, Cascade's MCP menu opens `~/.config/devin/mcp_config.json` on macOS and Linux, or `%AppData%/devin/mcp_config.json` on Windows.
+- The editor's MCP discovery reads `~/.codeium/windsurf/mcp_config.json` (or `~/.codeium/windsurf-next/mcp_config.json` for Next).
+
+`url` is accepted in place of `serverUrl`. Refresh the MCP server list after saving.
+
+### Cline
+
+In the Cline panel, open the MCP Servers view, go to the Configure tab and select Configure MCP Servers to open `cline_mcp_settings.json`. The Cline CLI uses `~/.cline/data/settings/cline_mcp_settings.json`. Add:
+
+```json
+{
+  "mcpServers": {
+    "ip2location": {
+      "type": "streamableHttp",
+      "url": "https://mcp.ip2location.io/",
+      "headers": {
+        "Authorization": "Bearer YOUR_API_KEY"
+      },
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}
+```
+
+Keep `"type": "streamableHttp"`. If `type` is omitted, Cline uses the legacy SSE transport.
+
+### OpenAI Codex
+
+Codex CLI and the Codex IDE extension share `~/.codex/config.toml` (or a project-scoped `.codex/config.toml` in trusted projects). Add:
+
+```toml
+[mcp_servers.ip2location]
+url = "https://mcp.ip2location.io/"
+http_headers = { "Authorization" = "Bearer YOUR_API_KEY" }
+```
+
+To keep the key out of the config file, read it from an environment variable instead:
+
+```toml
+[mcp_servers.ip2location]
+url = "https://mcp.ip2location.io/"
+bearer_token_env_var = "IP2LOCATION_API_KEY"
+```
+
+Codex sends the value of that variable as `Authorization: Bearer <key>`. The same setup can be added from the CLI:
+
+```bash
+export IP2LOCATION_API_KEY="YOUR_API_KEY"
+codex mcp add ip2location --url https://mcp.ip2location.io/ --bearer-token-env-var IP2LOCATION_API_KEY
+```
+
+Restart Codex after changing the configuration.
+
+### n8n
+
+The MCP Client Tool node can call the hosted server from an AI Agent workflow. HTTP Streamable transport is available in n8n 1.104.0 and later.
+
+1. Add an **AI Agent** node with a chat model.
+2. Connect an **MCP Client Tool** node to the AI Agent as a tool.
+3. In the MCP Client Tool node, set the endpoint to `https://mcp.ip2location.io/` and set **Server Transport** to **HTTP Streamable**.
+4. Set **Authentication** to **Bearer Auth**, then create or select a Bearer Auth credential and enter your IP2Location.io API key as the token. n8n sends it as `Authorization: Bearer <key>`.
+5. Leave **Tools to Include** as **All**, so the agent can use `get_geolocation`.
+6. Run the workflow with a prompt such as `Where is 8.8.8.8 located?`
+
+If you prefer **Header Auth**, set the header name to `Authorization` and the value to `Bearer YOUR_API_KEY`.
+
+A workflow can also call the IP2Location.io REST API directly with the **HTTP Request** node and `https://api.ip2location.io/`. See [How to use IP2Location.io API in n8n?](https://blog.ip2location.com/knowledge-base/how-to-use-ip2location-io-api-in-n8n/)
+
 ## Usage Examples
 Once connected, ask your MCP client:
 
