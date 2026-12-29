@@ -24,6 +24,10 @@ mcp = MCPServer("ip2locationio")
 IPLIO_API_BASE = "https://api.ip2location.io"
 IPLIO_BULK_API_BASE = "https://bulk.ip2location.io"
 USER_AGENT = "ip2locationio-app/1.0"
+# The Bulk API accepts at most 1,000 addresses per query. Enforcing the same
+# bound here stops an oversized request from falling through to one sequential
+# single-IP request (and one unit of API quota) per address.
+MAX_IPS_PER_REQUEST = 1000
 
 def get_api_key() -> str | None:
     """Retrieve the API key from MCP server config."""
@@ -140,7 +144,13 @@ async def get_geolocation(ip: str) -> Dict[str, Any] | str:
     
     if not ip_list:
         return "No valid IP addresses provided."
-    
+    if len(ip_list) > MAX_IPS_PER_REQUEST:
+        return (
+            f"Too many IP addresses: {len(ip_list)} provided, but at most "
+            f"{MAX_IPS_PER_REQUEST} can be looked up per request. "
+            "Split the list into smaller batches."
+        )
+
     api_key = get_api_key()
     
     # Standard Flow for a Single IP Request
