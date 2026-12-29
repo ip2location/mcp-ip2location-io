@@ -24,6 +24,7 @@ mcp = MCPServer("ip2locationio")
 IPLIO_API_BASE = "https://api.ip2location.io"
 IPLIO_BULK_API_BASE = "https://bulk.ip2location.io"
 USER_AGENT = "ip2locationio-app/1.0"
+
 # The Bulk API accepts at most 1,000 addresses per query. Enforcing the same
 # bound here stops an oversized request from falling through to one sequential
 # single-IP request (and one unit of API quota) per address.
