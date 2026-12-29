@@ -15,6 +15,7 @@ import respx
 from ip2locationio.server import (
     IPLIO_API_BASE,
     IPLIO_BULK_API_BASE,
+    MAX_IPS_PER_REQUEST,
     MCPServer,
     get_geolocation,
     mcp,
@@ -271,3 +272,46 @@ async def test_api_key_is_masked_in_httpx_logs(
 
     assert TEST_API_KEY not in caplog.text
     assert "key=***" in caplog.text
+
+
+def _ip_list(count: int) -> str:
+    return ",".join(f"10.0.{i // 256}.{i % 256}" for i in range(count))
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_over_limit_input_is_rejected_without_any_api_call(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """More IPs than the Bulk API accepts must not fan out into single lookups."""
+    monkeypatch.setenv("IP2LOCATION_API_KEY", TEST_API_KEY)
+    bulk_route = respx.post(IPLIO_BULK_API_BASE).mock(
+        return_value=httpx.Response(200, json=SAMPLE_BULK)
+    )
+    single_route = respx.get(IPLIO_API_BASE).mock(
+        return_value=httpx.Response(200, json=SAMPLE_SINGLE)
+    )
+
+    result = await get_geolocation(_ip_list(MAX_IPS_PER_REQUEST + 1))
+
+    assert isinstance(result, str)
+    assert str(MAX_IPS_PER_REQUEST) in result
+    assert not bulk_route.called
+    assert not single_route.called
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_input_at_the_limit_still_uses_the_bulk_api(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("IP2LOCATION_API_KEY", TEST_API_KEY)
+    route = respx.post(IPLIO_BULK_API_BASE).mock(
+        return_value=httpx.Response(200, json=SAMPLE_BULK)
+    )
+
+    result = await get_geolocation(_ip_list(MAX_IPS_PER_REQUEST))
+
+    assert route.called
+    assert len(json.loads(route.calls.last.request.content.decode())) == MAX_IPS_PER_REQUEST
+    assert result == SAMPLE_BULK
